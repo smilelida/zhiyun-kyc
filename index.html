@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<title>执允 · 客户认知引擎（KYC 原型）</title>
+<style>
+  :root{
+    --paper:#f7f6f1; --panel:#ffffff; --ink:#22303c; --navy:#10314a; --pine:#23584a;
+    --gold:#a5813f; --line:#ded9cb; --soft:#efece2; --red:#9c3025; --amber:#a06b1e;
+    --green:#3d7a4f; --dim:#7b7668;
+    --disp:"Songti SC","Noto Serif SC","STSong",serif;
+    --body:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--paper)}
+  body{font-family:var(--body);color:var(--ink);font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  button{font-family:var(--body);cursor:pointer}
+  button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  textarea,select,input[type=text]{
+    font-family:var(--body);font-size:13px;color:var(--ink);
+    border:1px solid var(--line);background:#fff;padding:8px 10px;width:100%;
+  }
+  textarea{resize:vertical;min-height:74px;line-height:1.7}
+
+  .top{background:var(--navy);color:#e9edf2;padding:12px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .brand{font-family:var(--disp);font-weight:700;font-size:18px;letter-spacing:.06em}
+  .brand small{font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.2em;color:#9db4c6;margin-left:10px;vertical-align:2px}
+  .demo-badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;background:var(--gold);color:#fff;padding:3px 10px;border-radius:2px}
+  .lights{margin-left:auto;display:flex;gap:14px;font-size:11.5px;color:#b9c6d2;flex-wrap:wrap}
+  .lights b{color:#fff;font-weight:500}
+
+  .shell{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh - 50px)}
+  .side{background:#f0eee6;border-right:1px solid var(--line);padding:18px 14px}
+  .side-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--gold);margin:4px 4px 10px}
+  .cl{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);padding:11px 12px;margin-bottom:9px;display:block;border-left:3px solid transparent}
+  .cl:hover{border-color:#c8c2b0}
+  .cl.on{border-left-color:var(--pine);box-shadow:0 1px 4px rgba(30,40,50,.08)}
+  .cl .c-code{font-family:var(--disp);font-weight:700;font-size:16px;color:var(--navy)}
+  .cl .c-sub{font-size:11px;color:var(--dim);margin-top:2px}
+  .cl .c-bar{height:4px;background:var(--soft);margin-top:8px;position:relative}
+  .cl .c-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--pine)}
+  .cl .c-pct{font-family:var(--mono);font-size:10px;color:var(--pine);margin-top:3px;font-variant-numeric:tabular-nums}
+  .side-foot{margin-top:22px;padding:10px 12px;border:1px dashed #c9c3b1;font-size:11px;color:#6b6558;line-height:1.7}
+  .side-foot b{color:var(--navy)}
+
+  .main{padding:20px 26px 60px;min-width:0}
+  .chead{background:var(--panel);border:1px solid var(--line);padding:16px 20px;display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+  .chead .big{font-family:var(--disp);font-weight:700;font-size:26px;color:var(--navy)}
+  .chead .big small{font-size:12px;color:var(--dim);font-family:var(--body);font-weight:400;display:block;margin-top:-2px}
+  .kv{font-size:11px;color:var(--dim)}
+  .kv b{display:block;font-size:13px;color:var(--navy);font-weight:600;margin-top:1px}
+  .pill{display:inline-block;font-size:11.5px;padding:2px 10px;border-radius:20px;border:1px solid;font-weight:500}
+  .pill.full{color:var(--pine);border-color:#b9cec6;background:#f2f6f4}
+  .pill.proj{color:#5a6b8a;border-color:#c3cbdc;background:#f3f5f9}
+  .pill.tbd{color:var(--dim);border-color:var(--line);background:var(--soft)}
+  .pill.frozen{color:#fff;border-color:var(--pine);background:var(--pine)}
+  .pill.hypo{color:var(--amber);border-color:#dcc79d;background:#faf5e9}
+  .trust{display:flex;gap:3px;margin-top:3px}
+  .trust i{width:20px;height:7px;background:var(--soft);border:1px solid var(--line)}
+  .trust i.on{background:var(--gold);border-color:var(--gold)}
+  .pctwrap{min-width:130px}
+  .pctbar{height:8px;background:var(--soft);border:1px solid var(--line);position:relative;margin-top:5px}
+  .pctbar i{position:absolute;left:0;top:0;bottom:0;background:var(--pine);transition:width .6s ease}
+  .pctnum{font-family:var(--mono);font-size:15px;color:var(--pine);font-variant-numeric:tabular-nums;font-weight:600}
+
+  .tabs{display:flex;gap:0;margin-top:16px;border-bottom:2px solid var(--navy);flex-wrap:wrap;align-items:flex-end}
+  .tab{background:none;border:none;padding:9px 16px;font-size:14px;color:#5a6470;border-bottom:2px solid transparent;margin-bottom:-2px;position:relative}
+  .tab.on{color:var(--navy);font-weight:600;border-bottom-color:var(--navy);background:#fff}
+  .tab .dot{position:absolute;top:7px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red);display:none}
+  .tab.alerted .dot{display:block}
+  .tab .badge{
+    font-family:var(--mono);font-size:10px;background:var(--gold);color:#fff;
+    border-radius:9px;padding:0 6px;margin-left:5px;vertical-align:1px;
+  }
+  .tsep{width:1px;height:20px;background:var(--line);margin:0 10px 6px}
+  .tglabel{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:#b0a88f;margin:0 4px 8px}
+  #view{margin-top:18px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .box{background:var(--panel);border:1px solid var(--line);padding:14px 16px}
+  .box h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--gold);font-weight:500;margin-bottom:8px}
+  .box .bt{font-weight:600;color:var(--navy);font-size:14.5px}
+  .box p{font-size:13px;color:#3d4854;margin-top:4px}
+  .muted{color:var(--dim);font-size:12px}
+  .sev{font-size:10.5px;font-family:var(--mono)}
+  .sev.r{color:var(--red)} .sev.y{color:var(--amber)} .sev.g{color:var(--green)}
+  .masked{background:repeating-linear-gradient(45deg,#f3f0e8,#f3f0e8 6px,#ece8dc 6px,#ece8dc 12px);border:1px dashed #c9bea0;color:#7c7461;font-size:12px;padding:8px 12px;margin-top:6px}
+  .chip{display:inline-block;font-size:11px;border:1px solid var(--line);background:var(--soft);color:#5a5546;padding:1px 8px;margin:2px 3px 0 0;border-radius:2px}
+  .metaline{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--dim);font-family:var(--mono);display:flex;flex-wrap:wrap;gap:4px 14px}
+  .empty{border:1px dashed #c9c3b1;padding:26px;text-align:center;color:var(--dim);font-size:13px;background:#faf9f4}
+  .btn{background:var(--pine);color:#f0f5f2;border:none;padding:9px 16px;font-size:13px;letter-spacing:.03em}
+  .btn:hover{background:#1c4a3e}
+  .btn[disabled]{background:#9aa8a2;cursor:default}
+  .btn.ghost{background:#fff;color:var(--pine);border:1px solid #b9cec6}
+  .btn.ghost:hover{background:#f2f6f4}
+  .btn.warn{background:#fff;color:var(--red);border:1px solid #d8b5ae}
+  .btn.sm{padding:4px 12px;font-size:12px}
+
+  /* ---- ingest tab ---- */
+  .pipe{display:flex;align-items:stretch;gap:0;margin-bottom:16px;overflow-x:auto}
+  .pstage{flex:1;min-width:120px;background:#fff;border:1px solid var(--line);padding:10px 12px;position:relative;text-align:center}
+  .pstage+.pstage{border-left:none}
+  .pstage .pn{font-family:var(--disp);font-size:21px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+  .pstage .pl{font-size:10.5px;color:var(--dim);font-family:var(--mono);letter-spacing:.08em}
+  .pstage .pa{position:absolute;right:-7px;top:50%;transform:translateY(-50%);color:#b0a88f;z-index:2;background:transparent;font-size:12px}
+  .pstage.hot .pn{color:var(--gold)}
+  .ingrid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
+  .inbox h4 .req{color:var(--red);letter-spacing:0;float:right}
+  .fourq{margin:6px 0 8px}
+  .fourq .chip{cursor:default}
+  .formrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .formrow label{font-size:11px;color:var(--dim);display:block;margin-bottom:2px}
+  .actrow{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .drop{
+    border:1.5px dashed #b9b294;background:#faf9f4;padding:16px;text-align:center;
+    color:#6b6558;font-size:12.5px;margin-top:8px;
+  }
+  .drop input{display:none}
+  .droplink{color:var(--pine);text-decoration:underline;cursor:pointer}
+  .srcrow{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:#fff;padding:9px 12px;margin-bottom:8px;flex-wrap:wrap}
+  .srcrow .s-ico{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:#fff;background:var(--navy);padding:2px 7px;border-radius:2px;white-space:nowrap}
+  .srcrow .s-name{font-weight:600;color:var(--navy);font-size:13px}
+  .srcrow .s-desc{font-size:11px;color:var(--dim)}
+  .srcrow .s-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .srcrow .s-st{font-size:11px;color:var(--green)}
+  .corpus{margin-top:14px}
+  .crow{display:flex;gap:12px;align-items:baseline;border-top:1px dashed var(--line);padding:7px 2px;font-size:12.5px;flex-wrap:wrap}
+  .crow .c-type{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#fff;background:#5a6b8a;padding:1px 7px;border-radius:2px;white-space:nowrap}
+  .crow .c-type.t口述{background:var(--pine)} .crow .c-type.t文件{background:var(--gold)}
+  .crow .c-type.t问卷{background:#7a5a8a} .crow .c-type.t公开信息{background:#4a7a8a}
+  .crow .c-type.t补录{background:#8a6b4a} .crow .c-type.t观察{background:#a06b1e}
+  .crow .c-title{color:var(--ink)}
+  .crow .c-meta{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--dim);white-space:nowrap}
+  .procnote{margin-top:10px;font-family:var(--mono);font-size:11.5px;color:var(--pine);display:none}
+
+  /* ---- confirm tab ---- */
+  .pcard{background:#fff;border:1px solid var(--line);border-left:3px solid var(--amber);padding:12px 14px;margin-bottom:12px}
+  .pcard .kt{font-size:10.5px;font-family:var(--mono);color:var(--dim);letter-spacing:.12em}
+  .pcard .kn{font-weight:600;color:var(--navy);font-size:13.5px;margin-top:3px}
+  .pcard .kb{font-size:12.5px;color:#3d4854;margin-top:4px}
+  .pcard .quote{font-size:11.5px;color:#6b6558;background:#faf9f4;border-left:2px solid var(--gold);padding:4px 10px;margin-top:6px}
+
+  /* collect */
+  .formula{font-family:var(--mono);font-size:12.5px;color:var(--navy);background:var(--soft);border:1px solid var(--line);padding:8px 14px;display:inline-block;margin-bottom:12px}
+  .ask{border:1px solid var(--line);background:#fff;padding:11px 14px;margin-bottom:9px;display:flex;gap:12px;align-items:flex-start}
+  .ask .n{font-family:var(--disp);font-weight:700;color:var(--gold);font-size:16px;min-width:20px}
+  .ask .q{font-size:13.5px;color:var(--ink)}
+  .ask .why{font-size:11px;color:var(--dim);margin-top:2px}
+  .ask.locked{opacity:.62;background:#f5f3ec}
+  .lock-tag{font-size:10.5px;color:var(--amber);font-family:var(--mono);border:1px solid #dcc79d;padding:0 6px;border-radius:2px;white-space:nowrap}
+  .steps{margin-top:12px;font-family:var(--mono);font-size:12px;color:#4a5561;display:none}
+  .steps div{padding:3px 0;opacity:.35;transition:opacity .2s}
+  .steps div.done{opacity:1;color:var(--pine)}
+  .difflog{margin-top:10px;display:none}
+  .difflog li{font-size:12.5px;color:#3d4854;padding:5px 0;border-top:1px dashed var(--line);list-style:none}
+  .difflog li b{color:var(--pine)}
+  .difflog li.warn b{color:var(--red)}
+
+  /* need */
+  .drafts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  .draft{background:#fff;border:1px solid var(--line);border-top:3px solid var(--gold);padding:12px 14px}
+  .draft:nth-child(2){border-top-color:#5a6b8a}
+  .draft:nth-child(3){border-top-color:var(--pine)}
+  .draft h5{font-size:13px;color:var(--navy);margin-bottom:5px}
+  .draft p{font-size:12.5px;color:#3d4854}
+  .draft .conf{font-family:var(--mono);font-size:10.5px;color:var(--amber);margin-top:7px}
+  .confirmbar{margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .freeze-doc{border:1.5px solid var(--pine);background:#fff;margin-top:14px}
+  .freeze-head{background:var(--pine);color:#eef4f1;padding:8px 16px;font-size:13px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .freeze-head b{font-family:var(--disp);font-size:15px}
+  .freeze-body{padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
+  .fitem{font-size:13px;padding:5px 0;border-bottom:1px dashed #e2ded2}
+  .fitem span{color:var(--dim);font-size:11px;display:block}
+  .slice-tabs{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .slice-tab{background:#fff;border:1px solid var(--line);padding:6px 14px;font-size:12.5px;color:#5a6470}
+  .slice-tab.on{border-color:var(--pine);color:var(--pine);font-weight:600;background:#f2f6f4}
+  .slice{border:1px solid var(--line);background:#fff;padding:14px 16px;margin-top:10px}
+  .inout{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+  .inout ul{list-style:none}
+  .inout li{font-size:12.5px;padding:4px 0;border-top:1px dashed var(--line)}
+  .inout .in li::before{content:"✓ ";color:var(--green);font-weight:700}
+  .inout .out li::before{content:"✕ ";color:#b0a894;font-weight:700}
+  .inout h6{font-size:11px;font-family:var(--mono);letter-spacing:.12em;color:var(--dim)}
+  table.mtx{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+  .mtx th{background:var(--navy);color:#fff;font-weight:500;padding:6px 9px;text-align:left;font-size:11.5px}
+  .mtx td{border:1px solid var(--line);padding:5px 9px;background:#fff}
+  .mtx .ok{color:var(--green)} .mtx .need{color:var(--amber);font-weight:600} .mtx .exp{color:var(--red);font-weight:600}
+
+  /* cards */
+  .filterbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .fbtn{background:#fff;border:1px solid var(--line);padding:4px 12px;font-size:12px;color:#5a6470;border-radius:20px}
+  .fbtn.on{border-color:var(--navy);color:var(--navy);font-weight:600;background:var(--soft)}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .kcard{background:#fff;border:1px solid var(--line);padding:12px 14px;border-left:3px solid #c8ccbb}
+  .kcard.t事实{border-left-color:#5a6b8a}
+  .kcard.t信号{border-left-color:var(--gold)}
+  .kcard.t需求{border-left-color:var(--pine)}
+  .kcard.t禁忌{border-left-color:var(--red)}
+  .kcard.t缺口{border-left-color:var(--amber)}
+  .kcard .kt{font-size:10.5px;font-family:var(--mono);color:var(--dim);letter-spacing:.12em}
+  .kcard .kn{font-weight:600;color:var(--navy);font-size:13.5px;margin-top:3px}
+  .kcard .kb{font-size:12.5px;color:#3d4854;margin-top:4px}
+  .st{font-size:10.5px;padding:0 6px;border-radius:2px;border:1px solid}
+  .st.ok{color:var(--green);border-color:#b8cfc0} .st.wait{color:var(--amber);border-color:#dcc79d} .st.conflict{color:#fff;background:var(--red);border-color:var(--red)}
+
+  /* risk */
+  .alertbox{border:1px solid var(--red);background:#fdf6f4;padding:14px 18px;margin-bottom:14px;position:relative}
+  .alertbox::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--red)}
+  .alertbox h5{color:var(--red);font-size:14px}
+  .alertbox p{font-size:12.5px;color:#4a3530;margin-top:4px}
+  .alertbox .chips{margin-top:8px}
+  .alertbox .chip{border-color:#dcb7ae;background:#faeae5;color:#7c3a2d}
+  table.taboo{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+  .taboo th{background:var(--soft);border:1px solid var(--line);padding:6px 10px;text-align:left;font-size:11.5px;color:#5a5546}
+  .taboo td{border:1px solid var(--line);padding:6px 10px;background:#fff}
+  .listen{margin-top:16px}
+  .ltag{display:inline-block;font-size:11px;border:1px solid #b9cec6;background:#f2f6f4;color:var(--pine);padding:1px 9px;margin:3px 4px 0 0;border-radius:2px;font-family:var(--mono)}
+  .gaps{display:flex;gap:8px;margin-top:6px}
+  .gap{flex:1;text-align:center;border:1px solid var(--line);background:#fff;padding:7px 4px}
+  .gap b{font-family:var(--disp);font-size:19px;display:block;font-variant-numeric:tabular-nums}
+  .gap span{font-size:10px;color:var(--dim);font-family:var(--mono)}
+  .gap.a b{color:var(--red)} .gap.b b{color:var(--amber)} .gap.c b{color:#5a6b8a} .gap.d b{color:var(--dim)}
+
+  /* plan */
+  .pathgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pathcard{background:#fff;border:1px solid var(--line)}
+  .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--soft);padding:8px 14px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--navy);flex-wrap:wrap}
+  .prob{font-family:var(--mono);font-size:11px;color:var(--pine)}
+  .prob small{color:var(--dim)}
+  .prow{display:flex;gap:10px;padding:9px 12px;border-top:1px dashed var(--line);align-items:flex-start}
+  .prow.pconf{background:#fdf6f4}
+  .l-tag2{font-family:var(--mono);font-size:10px;color:var(--pine);background:#f2f6f4;border:1px solid #dfe7e2;padding:1px 6px;white-space:nowrap;margin-top:3px}
+  .pbody{flex:1;min-width:0}
+  .pd{font-size:12.5px;color:#3d4854}
+  .pwarn{font-size:11.5px;color:var(--red);margin-top:3px;font-weight:600}
+  .mks{margin-left:auto;display:flex;gap:4px}
+  .mkbtn{width:26px;height:24px;border:1px solid var(--line);background:#fff;font-size:12px;color:#8a8578;padding:0}
+  .mkbtn.on.mok{background:var(--green);color:#fff;border-color:var(--green)}
+  .mkbtn.on.mfix{background:var(--amber);color:#fff;border-color:var(--amber)}
+  .mkbtn.on.mno{background:var(--red);color:#fff;border-color:var(--red)}
+  .secnote{margin-top:26px;font-size:11.5px;color:#8b8574;border-top:1px solid var(--line);padding-top:12px;line-height:1.9}
+  .secnote b{color:var(--navy)}
+  .toast{
+    position:fixed;bottom:86px;right:24px;background:var(--navy);color:#fff;
+    padding:11px 18px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25);
+    display:none;z-index:60;max-width:340px;line-height:1.6;
+  }
+  /* ---- feedback ---- */
+  .fb-fab{
+    position:fixed;bottom:22px;right:22px;z-index:50;
+    background:var(--gold);color:#fff;border:none;border-radius:26px;
+    padding:11px 18px;font-size:13.5px;box-shadow:0 4px 14px rgba(0,0,0,.22);
+    display:flex;align-items:center;gap:8px;
+  }
+  .fb-fab:hover{background:#95742f}
+  .fb-fab .fc{background:#fff;color:var(--gold);border-radius:11px;font-family:var(--mono);font-size:11px;padding:0 7px;min-width:20px;text-align:center}
+  .fb-fab.arm{background:var(--pine)}
+  .fb-mask{position:fixed;inset:0;background:rgba(20,26,34,.32);z-index:70;display:none}
+  .fb-mask.on{display:block}
+  .fb-panel{
+    position:fixed;top:0;right:0;bottom:0;width:400px;max-width:92vw;z-index:80;
+    background:var(--paper);border-left:1px solid var(--line);box-shadow:-8px 0 26px rgba(0,0,0,.18);
+    transform:translateX(102%);transition:transform .24s ease;display:flex;flex-direction:column;
+  }
+  .fb-panel.on{transform:none}
+  @media (prefers-reduced-motion:reduce){.fb-panel{transition:none}}
+  .fb-hd{background:var(--navy);color:#eef3f8;padding:14px 18px;display:flex;align-items:center;gap:10px}
+  .fb-hd b{font-family:var(--disp);font-size:17px}
+  .fb-hd .x{margin-left:auto;background:none;border:none;color:#c7d3de;font-size:20px;line-height:1}
+  .fb-hd small{display:block;font-size:11px;color:#9db4c6;margin-top:1px}
+  .fb-scroll{flex:1;overflow-y:auto;padding:16px 18px}
+  .fb-lb{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--gold);margin:2px 0 6px}
+  .fb-id{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+  .fb-id input{flex:1}
+  .fb-form{background:#fff;border:1px solid var(--line);padding:12px 14px}
+  .fb-loc{font-size:12px;color:var(--pine);background:#f2f6f4;border:1px solid #dfe7e2;padding:5px 10px;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .fb-loc b{font-weight:600}
+  .fb-loc button{margin-left:auto;background:none;border:none;color:var(--dim);font-size:11px;text-decoration:underline;padding:0}
+  .fb-form select{margin-bottom:8px}
+  .fb-form textarea{min-height:70px}
+  .fb-send{margin-top:10px;width:100%}
+  .fb-empty{border:1px dashed #c9c3b1;padding:20px;text-align:center;color:var(--dim);font-size:12.5px;background:#faf9f4;margin-top:14px}
+  .fb-item{background:#fff;border:1px solid var(--line);border-left:3px solid var(--gold);padding:10px 12px;margin-top:10px}
+  .fb-item .fi-top{display:flex;gap:8px;align-items:baseline;font-size:11px;color:var(--dim);font-family:var(--mono)}
+  .fb-item .fi-cat{color:#fff;background:var(--pine);border-radius:2px;padding:0 6px;font-size:10px}
+  .fb-item .fi-loc{color:var(--pine)}
+  .fb-item .fi-x{margin-left:auto;background:none;border:none;color:#b7a98f;font-size:14px;padding:0}
+  .fb-item .fi-body{font-size:13px;color:var(--ink);margin-top:5px;line-height:1.6;white-space:pre-wrap}
+  .fb-ft{border-top:1px solid var(--line);padding:12px 18px;background:#f0eee6;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .fb-ft .cnt{font-size:12px;color:var(--dim);margin-right:auto}
+  .fb-anchor{
+    background:var(--soft);border:1px solid var(--line);color:var(--gold);
+    font-size:10.5px;font-family:var(--mono);padding:1px 7px;border-radius:20px;
+    margin-left:8px;vertical-align:1px;
+  }
+  .fb-anchor:hover{background:var(--gold);color:#fff;border-color:var(--gold)}
+  body.fb-arm .box:hover,body.fb-arm .pathcard:hover{outline:1.5px dashed var(--gold);outline-offset:2px}
+  .fb-hint{position:fixed;bottom:22px;left:22px;z-index:50;background:var(--pine);color:#eef4f1;
+    font-size:12px;padding:8px 14px;box-shadow:0 3px 12px rgba(0,0,0,.2);display:none;max-width:60vw;line-height:1.5}
+  .fb-hint.on{display:block}
+  .fb-exp textarea{min-height:200px;font-family:var(--mono);font-size:11.5px;line-height:1.6}
+
+  @media(max-width:900px){
+    .shell{grid-template-columns:1fr}
+    .side{display:flex;gap:8px;overflow-x:auto;padding:12px;border-right:none;border-bottom:1px solid var(--line)}
+    .side-label,.side-foot{display:none}
+    .cl{min-width:150px;margin-bottom:0}
+    .grid2,.grid3,.cards,.drafts,.freeze-body,.inout,.ingrid,.formrow{grid-template-columns:1fr}
+    .main{padding:14px 14px 50px}
+    .lights{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){ .pctbar i{transition:none} }
+</style>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="brand">执允 · 客户认知引擎<small>KYC → 方案 · V0.3 全流程</small></div>
+  <span class="demo-badge">原型 · 全部为演示数据</span>
+  <div class="lights">
+    <span>数据红绿灯：</span>
+    <span><b style="color:#e08575">🔴 仅本地</b>（关系/健康/证件/资产明细）</span>
+    <span><b style="color:#e5c988">🟡 脱敏可用</b>（代号+结构化事实）</span>
+    <span><b style="color:#9fd0ae">🟢 自由</b>（方法论/流程）</span>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="side">
+    <div class="side-label">客户（代号制）</div>
+    <div id="clientList"></div>
+    <div class="side-foot">
+      全流程：<b>入池 → 抽卡 → 确认 → 画像 → 真需求冻结 → 方案 → 推送落地</b>。<br>
+      方案页＝需求→方案引擎（钱玉模块）的衔接位；定稿推送 Delivery Copilot（文君）。<br>
+      土壤＝统一卡片 schema v0.1。
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="chead" id="chead"></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div id="view"></div>
+    <div class="secnote">
+      <b>原型说明</b> ｜ 前端演示、无后端，所有客户信息均为编造的演示数据；手动输入的内容只存在本页内存里，刷新即清空、不上传任何服务器。全链条：自动源＋手动输入 → 语料池 → AI 按统一 schema 抽卡（红级只在本地环境处理）→ 确认队列 → 画像 → 真需求冻结 → <b>方案初稿（AI 出 60–80 分）→ 人逐层审阅 → 5D 风险＋失败预演 → 定稿推送落地</b>。对应文档：claude/10_KYC完整方案 · claude/12_0703会议解读。
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- ===== 反馈 / 建议 ===== -->
+<button class="fb-fab" id="fbFab" aria-label="打开建议面板">💬 建议 <span class="fc" id="fbCount">0</span></button>
+<div class="fb-hint" id="fbHint">标注模式已开 —— 把鼠标移到任一模块，点它右上角的「＋建议」精确定位。再点一次「建议」按钮关闭。</div>
+<div class="fb-mask" id="fbMask"></div>
+<aside class="fb-panel" id="fbPanel" aria-label="建议面板">
+  <div class="fb-hd">
+    <div><b>建议 / 反馈</b><small>写完导出发给李达汇总 · 内容只存本机</small></div>
+    <button class="x" id="fbClose" aria-label="关闭">×</button>
+  </div>
+  <div class="fb-scroll">
+    <div class="fb-lb">你是谁（署名，导出时带上）</div>
+    <div class="fb-id">
+      <input type="text" id="fbName" placeholder="例：钱玉 / 文君 / Andy">
+      <button class="btn ghost sm" id="fbArm">标注模式</button>
+    </div>
+    <div class="fb-lb">写一条建议</div>
+    <div class="fb-form">
+      <div class="fb-loc" id="fbLoc"></div>
+      <select id="fbCat">
+        <option>功能建议</option><option>字段/内容</option><option>流程/顺序</option>
+        <option>数据/口径</option><option>界面/体验</option><option>Bug</option><option>其它</option>
+      </select>
+      <textarea id="fbText" placeholder="例：真需求页的三稿，建议把「客户自述原话」也并排放进来；或：账户层缺一个「币种」字段。"></textarea>
+      <button class="btn fb-send" id="fbAdd">＋ 提交建议</button>
+    </div>
+    <div class="fb-lb" style="margin-top:16px">我的建议（<span id="fbListCount">0</span>）</div>
+    <div id="fbList"></div>
+  </div>
+  <div class="fb-ft">
+    <span class="cnt" id="fbFoot">还没有建议</span>
+    <button class="btn ghost sm" id="fbExport">导出全部</button>
+    <button class="btn warn sm" id="fbClear">清空</button>
+  </div>
+</aside>
+
+<!-- 导出弹窗 -->
+<div class="fb-mask" id="expMask"></div>
+<aside class="fb-panel fb-exp" id="expPanel" aria-label="导出建议" style="width:520px">
+  <div class="fb-hd"><div><b>导出建议</b><small>已尝试复制到剪贴板；也可全选下方文本手动复制，发微信/Lark 给李达</small></div>
+    <button class="x" id="expClose" aria-label="关闭">×</button></div>
+  <div class="fb-scroll">
+    <div class="actrow" style="margin-bottom:10px">
+      <button class="btn sm" id="expCopy">复制到剪贴板</button>
+      <button class="btn ghost sm" id="expDl">下载 .md 文件</button>
+    </div>
+    <textarea id="expText" readonly></textarea>
+  </div>
+</aside>
+
+<script>
+/* ================= 状态与数据（全部演示编造） ================= */
+const S = { active:'c030', tab:'入池', slice:0, filter:'全部' };
+let SEQ = 100;
+
+const RED_WORDS = /护照号|身份证|银行卡|账号|密码|病|诊断|住院|离婚|再婚|分手|家暴|动手|争吵|吵架|裂痕|情人|私生/;
+
+const DB = {
+c030:{
+  code:'030', sub:'老客户 · 全案型 · 深度合作中', pct:68, trust:4, needState:'frozen',
+  triage:{type:'full', label:'全案型', conf:'高', why:'定性问卷认真填写；主动谈治理与传承议题'},
+  surface:'新加坡自雇移民 EP ＋ 部分资金出海',
+  frozen:{
+    date:'（演示）已于早期确认冻结',
+    goal:'以现金流永续为锚的跨代传承安排——先架构隔离，后配置永续',
+    priority:'① 资产隔离落地 ② 三代教育现金流 ③ 治理机制启动',
+    timeline:'关键时间点：Y1 架构落地 · Y2 配置到位 · Y3 治理启动',
+    parties:'律所（架构）· 银行 S（账户）· 保险 H（反哺）· 信托公司 T',
+    confirmed:'已确认风险：跨境税务申报衔接；未确认：二代参与意愿（观察中）'
+  },
+  profile:{
+    subjects:'一号位（创始人）· 配偶（共同决策）· 子女 ×3（教育海外路径）· 关键外部：集团财务负责人',
+    spirit:{text:'财富意义＝「家人长期安稳与后代选择权」；愿景：家业分离、三代不散', sev:'y'},
+    decision:'拍板＝一号位｜共同决策＝配偶｜影响者＝长子｜潜在阻力＝待观察',
+    cash:'保险反哺＝需要 ｜ 配置目标 ≈ 4.2%/年 ｜ 期初托底 ≈ 1.8 亿（演示数）',
+    taboos:['指定主体与 A 法域之间保持业务隔离','特定信息不得出现在 A 法域提交材料中','代持相关安排（🔴 红级 · 仅本地）'],
+    gaps:{A:0,B:2,C:3,D:4},
+    nextAsk:['三代教育路径是否有变（影响现金流 Y5-Y12）','新增账户的用途与来源说明','保单受益人条款版本核对']
+  },
+  sources:[
+    {id:'dedao', name:'得到大脑 · 录音卡', desc:'会后口述/访谈录音 → 自动转写进池', st:'已连接', last:'今天 14:30',
+      pull:{corpus:{type:'录音转写', title:'晨会口述：030 账户事项两条（自动拉取）', sev:'y'},
+            cards:[{type:'事实',name:'账户事项 · 口述沉淀',body:'晨会提及：新增账户用途需在下次面谈确认（演示自动拉取）。',mod:'账户层',sev:'y'}]}},
+    {id:'minutes', name:'飞书妙记', desc:'会议纪要转写自动同步', st:'已连接', last:'昨天',
+      pull:{corpus:{type:'录音转写', title:'内部方案讨论纪要（妙记同步）', sev:'y'},
+            cards:[{type:'信号',name:'内部讨论信号',body:'方案讨论中提到客户对时间线的隐性焦虑——建议下次访谈确认（演示）。',mod:'需求',sev:'y'}]}},
+    {id:'form', name:'飞书问卷', desc:'定性/定量问卷新提交自动进池', st:'已连接 · 无新提交', last:'—', pull:null},
+    {id:'mail', name:'微信/邮件转发', desc:'沟通痕迹半自动转发进池（转发即入）', st:'半自动', last:'3 天前', pull:null},
+    {id:'radar', name:'公开信息雷达', desc:'工商/司法/新闻/公告 AI 每周扫描', st:'已连接', last:'上周',
+      pull:{corpus:{type:'公开信息', title:'雷达：集团子公司注销备案 1 条（演示）', sev:'g'},
+            cards:[{type:'信号',name:'公开信息 · 子公司注销',body:'雷达发现子公司注销备案——可能与架构调整相关，建议求证（演示）。',mod:'架构层',sev:'g'}]}},
+    {id:'nas', name:'NAS 文件监听', desc:'客户文件夹新文件自动登记', st:'已连接', last:'今天', pull:null},
+  ],
+  corpus:[
+    {type:'问卷', title:'定性＋定量问卷（家族成员 3 份）', meta:'较早 · 🟡 · 已抽取 6 张卡'},
+    {type:'录音转写', title:'第 3 次访谈 · 得到录音卡转写', meta:'较早 · 🟡 · 已抽取 4 张卡'},
+    {type:'文件', title:'家族资产整理表.xlsx', meta:'较早 · 🔴 · 本地抽取 3 张脱敏卡'},
+    {type:'公开信息', title:'雷达：集团工商变更 1 条', meta:'上周 · 🟢 · 已抽取 1 张卡'},
+  ],
+  pending:[],
+  asks:[
+    {q:'三代教育路径近期是否有调整？（目的地/学制）', why:'需求轴：现金流模型 Y5-Y12 依赖此假设', lock:false},
+    {q:'上季度新增的两个账户，用途与资金来源说明？', why:'需求轴：账户与合规网 · AML 前置', lock:false},
+    {q:'保单受益人条款——请核对当前版本与信托受益安排是否一致', why:'需求轴：交叉比对发现两处版本时间差', lock:false},
+    {q:'家族关系深层张力与角色期望（二代访谈）', why:'信任轴：建议进入 L5（精神层面）后再谈', lock:true, need:'L5 解锁'},
+  ],
+  sim:{
+    btn:'▶ 模拟：客户来电「集团出售计划暂停」',
+    steps:['语料归档（来电摘要 → 语料库）','敏感分级（🟡 脱敏事实）','事实抽取（触及关键事实：流入来源·股权出售）','失效侦听比对（该事实挂 3 处下游）','回检警报生成'],
+    diffs:[
+      {t:'warn', h:'⚠ 回检警报', d:'关键事实「流入来源 · 股权出售计划」状态 → 冲突。影响：方案-资金来源假设 ／ 在途-新加坡账户开立 ／ 现金流模型 Y3-Y5'},
+      {t:'ok', h:'真需求检查', d:'目标不受影响（传承目标不变），无需重开冻结；方案层资金来源假设需改 → 已推送给需求→方案引擎'},
+      {t:'ok', h:'缺口更新', d:'新增 A 级缺口 1 项：「出售暂停后的流动性补位方案来源」'},
+    ],
+    after:{pct:67, gaps:{A:1,B:2,C:3,D:4}, alert:{
+      h:'回检警报 · 流入来源变化', p:'客户来电（演示）：集团出售计划暂停。失效侦听命中关键事实「股权出售 → 流入来源」。',
+      chips:['方案-资金来源假设','在途-新加坡账户开立','现金流模型 Y3-Y5'],
+      advice:'建议：① 冻结目标不动 ② 修订流入假设并重跑现金流 ③ 暂停账户开立在途任务待确认'},
+    cardPatch:{id:'f3', st:'conflict'}}
+  },
+  cards:[
+    {id:'f1',type:'事实',name:'身份矩阵（一号位/配偶/子女）',body:'一号位：境内税务居民；配偶：持海外永居；三名子女教育海外路径（演示）。',src:'问卷+证件核对',st:'ok',sev:'y',mod:'身份层'},
+    {id:'f2',type:'事实',name:'现有架构现状',body:'境内产业主体 ×2；已设海外主体 ×1（用途：投资持有）；资金主要在个人名下。',src:'资产整理表',st:'ok',sev:'y',mod:'架构层'},
+    {id:'f3',type:'事实',name:'流入来源 · 股权出售计划',body:'原计划 Y2 部分出售集团股权作为主要流入来源（演示）。',src:'第 3 次访谈口述沉淀',st:'ok',sev:'y',mod:'财富层'},
+    {id:'s1',type:'信号',name:'治理意愿信号',body:'客户主动询问「家族委员会怎么运作」——全案型的强信号，亦是治理棒切入时机。',src:'顾问观察（会后口述）',st:'ok',sev:'y',mod:'治理'},
+    {id:'n1',type:'需求',name:'真需求（已冻结）',body:'以现金流永续为锚的跨代传承安排。表面需求（EP+资金出海）为进入路径。',src:'三稿碰撞+客户确认',st:'ok',sev:'y',mod:'全链'},
+    {id:'t1',type:'禁忌',name:'法域隔离禁忌',body:'指定主体与 A 法域之间保持业务隔离；相关信息不得出现在 A 法域提交材料。',src:'方案判断沉淀（钱玉）',st:'ok',sev:'y',mod:'执行'},
+    {id:'t2',type:'禁忌',name:'代持相关安排',body:'__MASKED__',src:'仅本地记录',st:'ok',sev:'r',mod:'执行'},
+    {id:'g1',type:'缺口',name:'B 级 · 二代参与意愿',body:'缺了不能进方案深化：治理机制设计依赖二代角色意愿，建议 L5 访谈补齐。',src:'AI 缺口扫描',st:'wait',sev:'g',mod:'治理'},
+  ],
+  taboos:[
+    {t:'指定主体 × A 法域业务隔离', s:'任何新业务/新账户涉及 A 法域', d:'执行前自动拦截 + 提示文君', st:'侦听中'},
+    {t:'特定信息不入 A 法域材料', s:'生成/提交 A 法域文件时', d:'文件出门前扫描', st:'侦听中'},
+    {t:'代持相关（🔴 仅本地）', s:'—', d:'—', st:'本地'},
+  ],
+  listen:['股权出售计划（流入来源）','税务居民身份（一号位/配偶）','婚姻/家庭结构','重大资产处置意向','A 法域业务隔离'],
+  alerts:[],
+  plan:{generated:true, finalized:false,
+    paths:[
+      {name:'路径 A · 新加坡中心', prob:86, layers:[
+        {l:'L1 人',d:'受益范围＝直系三代；家族委员会雏形；宪章条款预留（治理接入点）',mark:'✓'},
+        {l:'L2 避风港',d:'全权家族信托 T1 ＋ 控股 SPV；所有权集中；婚变/债务风险隔离条款',mark:null},
+        {l:'L3 账户',d:'银行 S 信托主账户＋运营户分离；AML 资料包 ← 材料矩阵自动映射',mark:null},
+        {l:'L4 财富',d:'教育金专户＋保险反哺＋配置目标 4.2%；资金来源：股权出售（原假设）',mark:null,hot:true},
+      ]},
+      {name:'路径 B · 双法域混合', prob:82, layers:[
+        {l:'L1 人',d:'同 A；增加第二法域身份备份安排（配偶线）',mark:null},
+        {l:'L2 避风港',d:'信托 T1 ＋ 香港控股层；灵活性更高、年维护成本约 +30%（演示）',mark:null},
+        {l:'L3 账户',d:'双法域账户体系；流转更灵活，合规申报点 ×2',mark:null},
+        {l:'L4 财富',d:'同 A，另设流动性缓冲池应对时间错配',mark:null,hot:true},
+      ]},
+    ],
+    fived:[{n:'宏观'},{n:'家族内部',warn:true,note:'二代意愿 B 级缺口'},{n:'第三方信任'},{n:'跨代时间'},{n:'运营尾部'}],
+    pm:[
+      {f:'意愿书关键人不签', a:'提前一对一沟通＋备选条款（治理棒介入）'},
+      {f:'账户开立卡在资金来源说明', a:'材料矩阵预审＋银行预沟通话术包'},
+      {f:'流入来源变化（已发生：出售暂停）', a:'回检已捕获——修订资金假设后再定稿'},
+    ]}
+},
+c040:{
+  code:'040', sub:'新客户 · 项目型（倾向） · 实战验证中', pct:23, trust:2, needState:'hypo',
+  triage:{type:'proj', label:'项目型（倾向）', conf:'中', why:'以资产配置+身份为明确任务进入；治理议题暂无响应'},
+  surface:'资产配置调整（转仓）＋ 瓦努阿图身份办理',
+  drafts:{
+    andy:{h:'Andy 人感版', p:'客户反复提到「落地生活的安排」——直觉上不只是配置动作，可能藏着「生活基地/退路」的深层动机。待验证，不下结论。', conf:'置信：中（现场感受，无书面证据）'},
+    ai:{h:'AI 证据版', p:'现有语料不支持更深的传承需求：治理/传承话题两次被带过。判定：项目型 72%。反证观察点：主动问过一次子女教育安排——留观察，不足以翻转。', conf:'★ 允许结论「客户可能就只想做这笔交易」——诚信护栏生效'},
+    qy:{h:'钱玉 方案约束版', p:'若维持项目型：账户+配置两条线即可，KYC 到第 4 层（账户）够用。若升级全案：需补身份矩阵全量+现金流四代模型——现在不必采。', conf:'约束：按项目型深度采集，防过度 KYC'}
+  },
+  profile:{
+    subjects:'一号位（企业主）· 配偶（参与度待确认）· 子女情况仅口头提及',
+    spirit:{text:'🔒 未解锁 —— 信任 L2，精神底座访谈建议 L3（理念深聊）后进行', sev:'lock'},
+    decision:'拍板＝一号位｜配偶角色未知（B 级缺口）',
+    cash:'未测算——项目型暂不需要四代模型；仅需转仓金额区间与流动性要求',
+    taboos:['暂无沉淀——首轮访谈后由 AI 扫描生成'],
+    gaps:{A:1,B:3,C:2,D:1},
+    nextAsk:['瓦努阿图身份的真实动机','转仓的时间线与金额区间','配偶对海外配置的参与程度']
+  },
+  sources:[
+    {id:'dedao', name:'得到大脑 · 录音卡', desc:'会后口述/访谈录音 → 自动转写进池', st:'已连接', last:'上周', pull:null},
+    {id:'minutes', name:'飞书妙记', desc:'会议纪要转写自动同步', st:'已连接 · 无新内容', last:'—', pull:null},
+    {id:'form', name:'飞书问卷', desc:'定性/定量问卷新提交自动进池', st:'已连接', last:'刚刚',
+      pull:{corpus:{type:'问卷', title:'定性问卷已提交（填写认真度：中）', sev:'y'},
+            cards:[{type:'信号',name:'分流信号 · 问卷认真度',body:'定性问卷完成 60%，治理相关题目跳过——支持「项目型」判断，置信 +（演示）。',mod:'分流',sev:'y'}]}},
+    {id:'mail', name:'微信/邮件转发', desc:'沟通痕迹半自动转发进池', st:'半自动', last:'—', pull:null},
+    {id:'radar', name:'公开信息雷达', desc:'工商/司法/新闻/公告 AI 每周扫描', st:'已连接', last:'本周',
+      pull:{corpus:{type:'公开信息', title:'雷达：名下企业 2 家，经营正常（初扫）', sev:'g'},
+            cards:[{type:'事实',name:'公开信息 · 企业主体',body:'工商初扫：名下企业 2 家（制造业/贸易），无司法风险记录（演示）。',mod:'架构层',sev:'g'}]}},
+    {id:'nas', name:'NAS 文件监听', desc:'客户文件夹新文件自动登记', st:'未建档', last:'—', pull:null},
+  ],
+  corpus:[
+    {type:'口述', title:'首访会后口述（10 分钟 · 四问）', meta:'上周 · 🟡 · 已抽取 3 张卡'},
+  ],
+  pending:[],
+  asks:[
+    {q:'瓦努阿图身份，您最看重它解决什么？（生活/税务/备份）', why:'需求轴：动机决定是纯项目还是有更深一层', lock:false},
+    {q:'这次转仓希望的时间线与大致金额区间？', why:'需求轴：A 级缺口——缺了不能确认需求', lock:false},
+    {q:'配偶是否参与海外资产决策？', why:'需求轴：决策结构 B 级缺口', lock:false},
+    {q:'财富对您和家人的长期意义（精神底座访谈）', why:'信任轴：L3 理念深聊后自然引入，现在硬问会破坏信任', lock:true, need:'L3 解锁'},
+  ],
+  sim:{
+    btn:'▶ 模拟：第二次面谈口述入库（10 分钟录音卡）',
+    steps:['转写归档（录音卡 → 语料库）','敏感分级（🟡）','事实抽取（新事实 4 条）','三稿证据更新（AI 证据版重算）','缺口与采集清单刷新'],
+    diffs:[
+      {t:'ok', h:'完成度 23% → 31%', d:'新增事实：转仓区间（口头）、时间预期、配偶态度线索、子女教育一句带过'},
+      {t:'ok', h:'AI 证据版更新', d:'项目型置信 72% → 69%：子女教育被第二次主动提起（反证累积中，仍不足以翻转）'},
+      {t:'ok', h:'下一轮采集清单已重排', d:'新增：「教育安排是否希望纳入本次规划」（试探深层需求的自然入口）'},
+    ],
+    after:{pct:31, gaps:{A:0,B:3,C:3,D:1}}
+  },
+  cards:[
+    {id:'f1',type:'事实',name:'进入任务（表面需求）',body:'资产配置调整（银行 D → 券商 M 转仓）＋ 瓦努阿图身份（演示）。',src:'首访口述沉淀',st:'ok',sev:'y',mod:'财富层'},
+    {id:'s1',type:'信号',name:'「落地生活」反复出现',body:'两次面谈均主动提及生活安排——可能的深层动机信号，未验证。',src:'顾问观察',st:'wait',sev:'y',mod:'需求'},
+    {id:'g1',type:'缺口',name:'A 级 · 转仓金额与时间线',body:'缺了不能确认需求（影响是否分批、税务申报节奏）。',src:'AI 缺口扫描',st:'wait',sev:'g',mod:'账户'},
+    {id:'g2',type:'缺口',name:'B 级 · 配偶决策角色',body:'缺了不能进方案：账户与受益安排需要决策结构。',src:'AI 缺口扫描',st:'wait',sev:'g',mod:'决策结构'},
+  ],
+  taboos:[{t:'（尚无沉淀）', s:'首轮访谈后 AI 自动扫描', d:'—', st:'—'}],
+  listen:['转仓计划（金额/时间）','身份办理进度','配偶参与度'],
+  alerts:[],
+  plan:{generated:false}
+},
+c066:{
+  code:'066', sub:'新线索 · 分流未判', pct:8, trust:1, needState:'none',
+  triage:{type:'tbd', label:'分流未判', conf:'—', why:'首次接触完成；等待问卷信号'},
+  surface:'首次接触：朋友介绍，提及「海外架构咨询」',
+  profile:{
+    subjects:'一号位（首访印象）；家庭结构未知',
+    spirit:{text:'🔒 未解锁 —— L1（背书接触），仅采集合规底线信息', sev:'lock'},
+    decision:'未知',
+    cash:'未采集',
+    taboos:['—'],
+    gaps:{A:2,B:1,C:0,D:0},
+    nextAsk:['为什么现在来找我们（触发事件）','他以为自己要解决什么问题','已经问过谁、听过什么方案、为何不满意']
+  },
+  sources:[
+    {id:'dedao', name:'得到大脑 · 录音卡', desc:'会后口述 → 自动转写进池', st:'已连接', last:'昨天', pull:null},
+    {id:'minutes', name:'飞书妙记', desc:'会议纪要转写自动同步', st:'已连接 · 无新内容', last:'—', pull:null},
+    {id:'form', name:'飞书问卷', desc:'问卷已发送，未填写', st:'等待客户', last:'—', pull:null},
+    {id:'mail', name:'微信/邮件转发', desc:'沟通痕迹半自动转发进池', st:'半自动', last:'—', pull:null},
+    {id:'radar', name:'公开信息雷达', desc:'首扫排队中', st:'排队中', last:'—',
+      pull:{corpus:{type:'公开信息', title:'雷达首扫：名下企业 2 家、无涉诉（演示）', sev:'g'},
+            cards:[{type:'事实',name:'公开信息 · 首扫',body:'工商：名下企业 2 家；司法：无涉诉记录；新闻：无重大舆情（演示）。',mod:'身份层',sev:'g'}]}},
+    {id:'nas', name:'NAS 文件监听', desc:'未建档', st:'未建档', last:'—', pull:null},
+  ],
+  corpus:[
+    {type:'口述', title:'首次接触 · 介绍人转述要点', meta:'昨天 · 🟡 · 已抽取 1 张卡'},
+  ],
+  pending:[],
+  asks:[
+    {q:'为什么是现在？最近发生了什么让您想动这件事？', why:'需求轴：触发事件是分流的第一信号', lock:false},
+    {q:'您觉得自己要解决的问题是什么？', why:'需求轴：表面需求原话记录', lock:false},
+    {q:'之前问过谁、听过什么方案、哪里不满意？', why:'需求轴：竞品方案暴露真实关注点', lock:false},
+    {q:'定性问卷（观察填写认真度 → 分流信号）', why:'分流：认真填写+治理响应 ＝ 全案型信号', lock:false},
+  ],
+  sim:null,
+  cards:[{id:'f1',type:'事实',name:'来源与背书',body:'朋友介绍（介绍人：既有客户，信任背书中等）。',src:'首访',st:'ok',sev:'y',mod:'信任来源'}],
+  taboos:[{t:'（线索阶段）', s:'—', d:'—', st:'—'}],
+  listen:['—'],
+  alerts:[]
+},
+};
+
+const TABS = ['入池','确认','画像','采集','真需求','方案','卡片','风险回检'];
+const FOURQ = ['① 今天他说了什么让我意外的？','② 我现在判断他真正想解决的是什么？','③ 我观察到什么关系/情绪信号？','④ 下一步我打算做什么、为什么？'];
+
+/* ================= 工具 ================= */
+const $ = s=>document.querySelector(s);
+const C = ()=>DB[S.active];
+const esc = s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function toast(msg){
+  const t=$('#toast'); t.innerHTML=msg; t.style.display='block';
+  clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3800);
+}
+function bump(n){ const c=C(); c.pct=Math.min(95,c.pct+n); }
+
+/* ================= 顶部与侧栏 ================= */
+function renderClients(){
+  $('#clientList').innerHTML = Object.entries(DB).map(([k,c])=>`
+    <button class="cl ${k===S.active?'on':''}" data-c="${k}">
+      <div class="c-code">${c.code}</div>
+      <div class="c-sub">${c.sub}</div>
+      <div class="c-bar"><i style="width:${c.pct}%"></i></div>
+      <div class="c-pct">KYC 完成度 ${c.pct}%</div>
+    </button>`).join('');
+}
+function needPill(c){
+  if(c.needState==='frozen') return '<span class="pill frozen">真需求 · 已冻结</span>';
+  if(c.needState==='hypo') return '<span class="pill hypo">真需求 · 三稿碰撞中</span>';
+  return '<span class="pill tbd">真需求 · 未启动</span>';
+}
+function planPill(c){
+  if(c.needState!=='frozen') return '<span class="pill tbd">方案 · 未解锁</span>';
+  if(!c.plan||!c.plan.generated) return '<span class="pill hypo">方案 · 待生成</span>';
+  return c.plan.finalized?'<span class="pill frozen">方案 · 已定稿→落地</span>':'<span class="pill hypo">方案 · 初稿评审中</span>';
+}
+function triagePill(c){
+  const cls = c.triage.type==='full'?'full':(c.triage.type==='proj'?'proj':'tbd');
+  return `<span class="pill ${cls}">${c.triage.label}${c.triage.conf!=='—'?' · 置信'+c.triage.conf:''}</span>`;
+}
+function renderHead(){
+  const c=C();
+  $('#chead').innerHTML = `
+    <div class="big">${c.code}<small>${c.sub}</small></div>
+    <div class="kv">分流判断<b>${triagePill(c)}</b></div>
+    <div class="kv">信任层级（五层）<div class="trust">${[1,2,3,4,5].map(i=>`<i class="${i<=c.trust?'on':''}"></i>`).join('')}</div></div>
+    <div class="kv pctwrap">KYC 完成度 <span class="pctnum">${c.pct}%</span><div class="pctbar"><i style="width:${c.pct}%"></i></div></div>
+    <div class="kv">需求状态<b>${needPill(c)}</b></div>
+    <div class="kv">方案状态<b>${planPill(c)}</b></div>`;
+}
+function renderTabs(){
+  const c=C();
+  $('#tabs').innerHTML =
+    '<span class="tglabel">输入</span>'+
+    TABS.slice(0,2).map(tabBtn).join('')+
+    '<span class="tsep"></span><span class="tglabel">产出</span>'+
+    TABS.slice(2).map(tabBtn).join('');
+  function tabBtn(t){
+    const alerted = t==='风险回检'&&c.alerts.length;
+    const badge = t==='确认'&&c.pending.length ? `<span class="badge">${c.pending.length}</span>`:'';
+    return `<button class="tab ${t===S.tab?'on':''} ${alerted?'alerted':''}" data-t="${t}">${t}${badge}<span class="dot"></span></button>`;
+  }
+}
+
+/* ================= 入池 ================= */
+function pipeCounts(){
+  const c=C();
+  const extracted = c.cards.length + c.pending.length;
+  return `
+  <div class="pipe">
+    <div class="pstage"><div class="pn">${c.corpus.length}</div><div class="pl">语料池 · 条</div><span class="pa">→</span></div>
+    <div class="pstage"><div class="pn">${extracted}</div><div class="pl">AI 已抽取 · 卡</div><span class="pa">→</span></div>
+    <div class="pstage ${c.pending.length?'hot':''}"><div class="pn">${c.pending.length}</div><div class="pl">待人工确认</div><span class="pa">→</span></div>
+    <div class="pstage"><div class="pn">${c.cards.length}</div><div class="pl">卡片库 · 已确认</div><span class="pa">→</span></div>
+    <div class="pstage"><div class="pn">${c.pct}%</div><div class="pl">画像完成度</div></div>
+  </div>`;
+}
+function vIngest(){
+  const c=C();
+  return `
+  ${pipeCounts()}
+  <div class="ingrid">
+    <div>
+      <div class="box inbox">
+        <h4>手动输入 ① · 会后口述 / 快记 <span class="req">最重要的进料口</span></h4>
+        <div class="fourq">${FOURQ.map(q=>`<span class="chip">${q}</span>`).join('')}</div>
+        <textarea id="oralIn" placeholder="想到哪写到哪（真实版对着录音卡说话即可，这里用打字代替）。试试包含「账户」「教育」等词，或点右侧示例。"></textarea>
+        <div class="actrow">
+          <button class="btn" id="oralGo">提交入池 → AI 抽卡</button>
+          <button class="btn ghost sm" id="oralEg">用示例填入</button>
+          <span class="muted">提交后自动敏感分级：命中红级关键词的内容只留本地、云端遮罩</span>
+        </div>
+        <div class="steps" id="oralSteps">
+          <div>· 归档进语料池（来源：手动口述）</div>
+          <div>· 敏感分级（红绿灯自动打标）</div>
+          <div>· 事实/信号抽取（引用原文、可追溯）</div>
+          <div>· 生成卡片 → 送入「确认」队列</div>
+        </div>
+      </div>
+      <div class="box" style="margin-top:14px">
+        <h4>手动输入 ② · 文件上传（问卷 / 资产表 / 证件扫描 / 方案文档）</h4>
+        <label class="drop" for="fileIn">拖入或 <span class="droplink">点击选择文件</span>（演示：只读文件名，不上传）
+          <input type="file" id="fileIn"></label>
+        <div class="actrow">
+          <button class="btn ghost sm" data-preset="问卷">模拟：定性问卷 PDF</button>
+          <button class="btn ghost sm" data-preset="资产表">模拟：资产整理表.xlsx（🔴）</button>
+          <button class="btn ghost sm" data-preset="证件">模拟：证件扫描件（🔴）</button>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="box">
+          <h4>手动输入 ③ · 结构化补录（人工直接写字段）</h4>
+          <div class="formrow">
+            <div><label>所属层</label>
+              <select id="stLayer"><option>身份层</option><option>架构层</option><option>账户层</option><option>财富层</option><option>决策结构</option><option>关系/治理</option></select></div>
+            <div><label>敏感级</label>
+              <select id="stSev"><option value="y">🟡 脱敏事实</option><option value="g">🟢 一般</option><option value="r">🔴 仅本地</option></select></div>
+          </div>
+          <div style="margin-top:8px"><label>内容（例：配偶确认参与海外资产决策）</label>
+            <input type="text" id="stVal" placeholder="一句话事实，AI 不猜、人负责"></div>
+          <div class="actrow"><button class="btn sm" id="stGo">直接写入卡片库（人工录入即确认）</button></div>
+        </div>
+        <div class="box">
+          <h4>手动输入 ④ · 顾问观察（软信号，AI 不得当事实）</h4>
+          <textarea id="obsIn" style="min-height:58px" placeholder="例：谈到二代接班时客户看了配偶一眼，停顿明显——我的解读：此话题家内未对齐"></textarea>
+          <div class="formrow">
+            <div><label>置信度</label>
+              <select id="obsConf"><option>低（直觉）</option><option selected>中（有行为依据）</option><option>高（多次出现）</option></select></div>
+            <div style="align-self:end"><button class="btn sm" id="obsGo" style="width:100%">提交 → 信号卡（进确认队列）</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="box">
+        <h4>自动接入源（连一次，长期进池）</h4>
+        ${c.sources.map(s=>`
+          <div class="srcrow">
+            <span class="s-ico">AUTO</span>
+            <div><div class="s-name">${s.name}</div><div class="s-desc">${s.desc}</div></div>
+            <div class="s-right">
+              <span class="s-st">${s.st}${s.last!=='—'?' · '+s.last:''}</span>
+              <button class="btn ghost sm srcpull" data-src="${s.id}" ${s.pull?'':'disabled'}>${s.pull?'拉取新内容':'无新内容'}</button>
+            </div>
+          </div>`).join('')}
+        <p class="muted" style="margin-top:6px">真实版：录音卡/妙记/问卷走 API 自动同步；微信邮件用「转发即入池」；公开雷达每周扫描；NAS 监听新文件。</p>
+      </div>
+      <div class="box corpus" style="margin-top:14px">
+        <h4>语料池（本客户 · 每条可追溯）</h4>
+        ${c.corpus.map(x=>`
+          <div class="crow"><span class="c-type t${x.type}">${x.type}</span>
+            <span class="c-title">${x.title}</span>
+            <span class="c-meta">${x.meta}</span></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ================= 确认队列 ================= */
+function vConfirm(){
+  const c=C();
+  if(!c.pending.length) return `${pipeCounts()}<div class="empty">确认队列为空。<br>AI 从语料里抽出来的每一张卡，都要人过目才能进卡片库——<b>AI 递料，人拍板</b>。去「入池」页喂点东西试试。</div>`;
+  return `${pipeCounts()}
+  <p class="muted" style="margin-bottom:12px">AI 抽取结果 · 待确认 ${c.pending.length} 张——确认后进入卡片库并刷新画像；拒绝则退回语料池（不计入认知）。</p>
+  ${c.pending.map(k=>`
+    <div class="pcard">
+      <div class="kt">${k.type}卡 · AI 抽取 ${k.sev==='r'?'<span class="sev r">🔴 已自动分级：仅本地</span>':k.sev==='y'?'<span class="sev y">🟡 脱敏</span>':'<span class="sev g">🟢</span>'}</div>
+      <div class="kn">${k.name}</div>
+      ${k.sev==='r'?'<div class="masked">命中红级关键词——内容仅本地保存，云端不展示（演示中直接遮罩）</div>':`<div class="kb">${k.body}</div>`}
+      ${k.quote?`<div class="quote">原文引用：「${k.quote}…」（可回跳语料）</div>`:''}
+      <div class="metaline"><span>来源 ${k.src}</span><span>影响 ${k.mod}</span></div>
+      <div class="actrow">
+        <button class="btn sm pconfirm" data-id="${k.id}">✓ 确认入库</button>
+        <button class="btn ghost sm pfix" data-id="${k.id}">✎ 修正后入库</button>
+        <button class="btn warn sm preject" data-id="${k.id}">✕ 拒绝</button>
+      </div>
+    </div>`).join('')}`;
+}
+
+/* ================= 画像 ================= */
+function vProfile(){
+  const c=C(), p=c.profile;
+  const spirit = p.spirit.sev==='lock'
+    ? `<div class="masked">${p.spirit.text}</div>`
+    : `<p>${p.spirit.text}</p><div class="metaline"><span>敏感级 🟡 脱敏摘要</span><span>来源 定性问卷+深聊沉淀</span></div>`;
+  return `
+  <div class="grid3">
+    <div class="box"><h4>① 主体速览</h4><p>${p.subjects}</p></div>
+    <div class="box"><h4>② 信任层级</h4>
+      <p class="bt">L${c.trust} ${['','背书接触','满足短期需求','理念深聊','专业落地','精神层面'][c.trust]}</p>
+      <p class="muted">采集地图按层解锁：合规底线可早采；精神底座、关系禁忌是「挣来的」。</p></div>
+    <div class="box"><h4>③ 分流判断</h4><p class="bt">${c.triage.label}</p><p class="muted">依据：${c.triage.why}</p></div>
+    <div class="box"><h4>④ 真需求</h4>
+      <p class="bt">${c.needState==='frozen'?'已冻结':'假设中 / 未启动'}</p>
+      <p class="muted">表面需求：${c.surface}</p>
+      ${c.needState==='frozen'?`<p>${c.frozen.goal}</p>`:''}</div>
+    <div class="box"><h4>⑤ 精神底座</h4>${spirit}</div>
+    <div class="box"><h4>⑥ 决策结构</h4><p>${p.decision}</p></div>
+    <div class="box"><h4>⑦ 风险禁忌 TOP</h4>${p.taboos.map(t=>`<p>· ${t}</p>`).join('')}</div>
+    <div class="box"><h4>⑧ 现金流三结论</h4><p>${p.cash}</p></div>
+    <div class="box"><h4>⑨ 缺口仪表</h4>
+      <div class="gaps">
+        <div class="gap a"><b>${p.gaps.A}</b><span>A 级</span></div>
+        <div class="gap b"><b>${p.gaps.B}</b><span>B 级</span></div>
+        <div class="gap c"><b>${p.gaps.C}</b><span>C 级</span></div>
+        <div class="gap d"><b>${p.gaps.D}</b><span>D 级</span></div>
+      </div>
+      <p class="muted" style="margin-top:8px">A 缺不能确认需求 · B 缺不能出方案 · C 缺不能执行 · D 复盘补。<br>下一步该问：${p.nextAsk.map((q,i)=>(i+1)+'.'+q).join('　')}</p></div>
+  </div>`;
+}
+
+/* ================= 采集 ================= */
+function vCollect(){
+  const c=C();
+  return `
+  <div class="formula">采什么 ＝ f（ 需求轴 ，信任轴 ）——清单由 AI 按当前状态生成，人只看「本轮该问什么」</div>
+  ${c.asks.map((a,i)=>`
+    <div class="ask ${a.lock?'locked':''}">
+      <div class="n">${i+1}</div>
+      <div style="flex:1"><div class="q">${a.q}</div><div class="why">${a.why}</div></div>
+      ${a.lock?`<span class="lock-tag">🔒 ${a.need}</span>`:''}
+    </div>`).join('')}
+  <div class="box" style="margin-top:16px">
+    <h4>情景模拟（预置剧本，演示管线全程）</h4>
+    ${c.sim?`
+      <button class="btn" id="simBtn" ${c.simDone?'disabled':''}>${c.simDone?'✓ 已模拟（演示状态已更新）':c.sim.btn}</button>
+      <div class="steps" id="simSteps">${c.sim.steps.map(s=>`<div>· ${s}</div>`).join('')}</div>
+      <ul class="difflog" id="simLog">${c.sim.diffs.map(d=>`<li class="${d.t==='warn'?'warn':''}"><b>${d.h}</b> — ${d.d}</li>`).join('')}</ul>
+    `:`<p class="muted">线索阶段：完成首轮四问后，AI 生成分流判断与首版采集地图。</p>`}
+  </div>`;
+}
+
+/* ================= 真需求 ================= */
+function vNeed(){
+  const c=C();
+  if(c.needState==='none') return `<div class="empty">线索阶段——先完成分流（定性问卷 + 首访四问），再启动三稿碰撞。</div>`;
+  if(c.needState==='hypo'){
+    const d=c.drafts;
+    return `
+    <p class="muted">真需求 ＝ 三稿碰撞 → 客户确认 → 冻结。任何一稿都不能单独成为结论。</p>
+    <div class="drafts">
+      <div class="draft"><h5>${d.andy.h}</h5><p>${d.andy.p}</p><div class="conf">${d.andy.conf}</div></div>
+      <div class="draft"><h5>${d.ai.h}</h5><p>${d.ai.p}</p><div class="conf">${d.ai.conf}</div></div>
+      <div class="draft"><h5>${d.qy.h}</h5><p>${d.qy.p}</p><div class="conf">${d.qy.conf}</div></div>
+    </div>
+    <div class="confirmbar">
+      <button class="btn" id="freezeBtn">✓ 记录客户确认 → 冻结需求</button>
+      <span class="muted">确认话术：「您表面在处理 A，真正要解决的可能是 B——这个理解有偏差吗？哪项最不能失败？哪些明确不希望我们推进？」</span>
+    </div>`;
+  }
+  const f=c.frozen;
+  const slices=[
+    {name:'律所版（架构）', inc:['目标摘要（一句话）','架构相关事实与时间线','身份矩阵（相关成员）','适用禁忌（法域隔离条款）'], exc:['现金流明细','家族关系与精神底座','保单与受益细节','资产总量']},
+    {name:'银行 S 版（账户）', inc:['资金来源说明（脱敏）','账户用途与流转需求','合规要点与申报衔接'], exc:['架构全貌','家族图谱','其他供应商安排']},
+    {name:'保险 H 版（反哺）', inc:['现金流缺口摘要','受益安排要点','缴费能力区间'], exc:['账户明细','架构细节','税务筹划背景']},
+  ];
+  const sl=slices[S.slice];
+  return `
+  <div class="freeze-doc">
+    <div class="freeze-head"><b>需求冻结文档 · Client Brief</b><span>${f.date}</span><span class="pill frozen" style="border-color:#fff3">冻结中 · 变更需走回检</span></div>
+    <div class="freeze-body">
+      <div class="fitem"><span>一句话目标</span>${f.goal}</div>
+      <div class="fitem"><span>优先级</span>${f.priority}</div>
+      <div class="fitem"><span>时间点</span>${f.timeline}</div>
+      <div class="fitem"><span>涉及专业方</span>${f.parties}</div>
+      <div class="fitem" style="grid-column:1/-1"><span>风险确认状态</span>${f.confirmed}</div>
+    </div>
+  </div>
+  <div class="slice-tabs">${slices.map((s,i)=>`<button class="slice-tab ${i===S.slice?'on':''}" data-s="${i}">${s.name}</button>`).join('')}
+    <span class="muted" style="align-self:center">— 同一份冻结需求，按供应商角色自动切片，谁都不用「重新听故事」</span></div>
+  <div class="slice">
+    <div class="inout">
+      <div class="in"><h6>该切片包含</h6><ul>${sl.inc.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+      <div class="out"><h6>对该方隐藏</h6><ul>${sl.exc.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    </div>
+  </div>
+  <div class="box" style="margin-top:16px">
+    <h4>材料矩阵（客户已有材料 × 供应商要求 × 有效期）—— 治「怎么又要一遍」</h4>
+    <div style="overflow-x:auto"><table class="mtx">
+      <tr><th>材料</th><th>律所</th><th>银行 S</th><th>保险 H</th><th>有效期</th></tr>
+      <tr><td>护照（一号位）</td><td class="ok">已交</td><td class="ok">已交（复用）</td><td class="need">需要</td><td class="exp">4 个月后到期 → 提醒更新</td></tr>
+      <tr><td>地址证明</td><td class="ok">已交</td><td class="need">需要（3个月内版本）</td><td>—</td><td>1 个月前开具 ✓</td></tr>
+      <tr><td>资产证明</td><td>—</td><td class="ok">已交</td><td class="need">需要（可复用银行版）</td><td>2 周前 ✓</td></tr>
+      <tr><td>公司章程</td><td class="ok">已交</td><td>—</td><td>—</td><td>长期 ✓</td></tr>
+    </table></div>
+  </div>`;
+}
+
+/* ================= 卡片 ================= */
+function vCards(){
+  const c=C();
+  const types=['全部','事实','信号','需求','禁忌','缺口'];
+  const list=c.cards.filter(k=>S.filter==='全部'||k.type===S.filter);
+  return `
+  <div class="filterbar">${types.map(t=>`<button class="fbtn ${t===S.filter?'on':''}" data-f="${t}">${t}</button>`).join('')}
+    <span class="muted" style="align-self:center">每张卡带统一 schema 元数据——四个原型必须共用的「土壤」</span></div>
+  <div class="cards">
+    ${list.map(k=>`
+    <div class="kcard t${k.type}">
+      <div class="kt">${k.type}卡 ${k.sev==='r'?'<span class="sev r" style="float:right">🔴 仅本地</span>':k.sev==='y'?'<span class="sev y" style="float:right">🟡 脱敏</span>':'<span class="sev g" style="float:right">🟢</span>'}</div>
+      <div class="kn">${k.name}</div>
+      ${k.body==='__MASKED__'||k.sev==='r'&&k.masked
+        ?'<div class="masked">红级内容仅存本地环境 · 云端不装载不展示</div>'
+        :`<div class="kb">${k.body}</div>`}
+      <div class="metaline">
+        <span>来源 ${k.src}</span><span>影响 ${k.mod}</span>
+        <span>状态 <span class="st ${k.st}">${k.st==='ok'?'已确认':k.st==='wait'?'待确认':'冲突'}</span></span>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+/* ================= 风险回检 ================= */
+function vRisk(){
+  const c=C();
+  return `
+  ${c.alerts.map(a=>`
+    <div class="alertbox">
+      <h5>⚠ ${a.h}</h5><p>${a.p}</p>
+      <div class="chips">${a.chips.map(x=>`<span class="chip">${x}</span>`).join('')}</div>
+      <p style="margin-top:8px"><b>${a.advice}</b></p>
+    </div>`).join('')}
+  ${c.alerts.length===0?'<div class="empty">暂无回检警报。关键事实变化时（新语料触碰侦听项），警报出现在这里并点亮页签红点。<br>可去 030 →「采集」页跑预置剧本触发一次。</div>':''}
+  <div class="box" style="margin-top:14px">
+    <h4>禁忌清单（向落地端传递的护栏 · AI 在关键点自动拦截）</h4>
+    <div style="overflow-x:auto"><table class="taboo">
+      <tr><th>禁忌 / 边界</th><th>触发场景</th><th>下游动作</th><th>状态</th></tr>
+      ${c.taboos.map(t=>`<tr><td>${t.t}</td><td>${t.s}</td><td>${t.d}</td><td>${t.st}</td></tr>`).join('')}
+    </table></div>
+  </div>
+  <div class="box listen">
+    <h4>失效侦听（挂了标记的关键事实——动了就回检）</h4>
+    ${c.listen.map(l=>`<span class="ltag">${l}</span>`).join('')}
+    <p class="muted" style="margin-top:8px">机制：新语料触碰侦听项 → AI 比对 → 弹出「影响哪些已定方案/在途任务」→ 人确认。静态 KYC 由此变成动态 KYC。</p>
+  </div>`;
+}
+
+/* ================= 方案（黑盒 B：需求→方案引擎衔接位） ================= */
+function vPlan(){
+  const c=C();
+  if(c.needState!=='frozen'){
+    return `<div class="empty">方案入口锁定——${c.needState==='hypo'?'三稿碰撞未完成、真需求未冻结':'分流未判、需求未启动'}。<br><b>不冻结需求，不进方案</b>——防止拿着表面需求做方案的老病；A 级缺口未清同样拦截。</div>`;
+  }
+  if(!c.plan || !c.plan.generated){
+    return `
+    <div class="box"><h4>需求已冻结 → 可生成方案初稿（黑盒 B：知识＋规则驱动，AI 可出 60–80 分初稿）</h4>
+      <p class="muted">引擎：读取需求冻结文档 ＋ 调用规则库（法域决策树 / 四层架构 if-then——钱玉 knowhow）＋ 客户画像卡包 → 生成候选路径 → 5D 风险预检 → 失败预演。</p>
+      <div class="actrow"><button class="btn" id="genPlan">▶ 生成方案初稿（演示）</button></div>
+      <div class="steps" id="planSteps">
+        <div>· 读取需求冻结文档（Client Brief）</div>
+        <div>· 调用规则库：法域决策树＋四层架构规则</div>
+        <div>· 生成候选路径＋现金流校验</div>
+        <div>· 5D 风险预检＋失败预演</div>
+        <div>· 初稿就绪 → 进入人工审阅</div>
+      </div>
+    </div>`;
+  }
+  const p=c.plan, conflict=c.alerts.length>0;
+  return `
+  <p class="muted" style="margin-bottom:10px">AI 初稿（演示）——逐层标记 <b style="color:var(--green)">✓ 可用</b> / <b style="color:var(--amber)">✏ 需改</b> / <b style="color:var(--red)">✗ 不适合</b>，可跨路径拼装定稿。AI 摆选项、算清楚，<b>选择永远在人</b>。</p>
+  <div class="pathgrid">
+   ${p.paths.map((pa,pi)=>`
+    <div class="pathcard">
+      <div class="ph"><b>${pa.name}</b><span class="prob">${pa.prob?'永续概率 '+pa.prob+'%<small>（演示蒙特卡洛）</small>':'项目型 · 不跑永续模型'}</span></div>
+      ${pa.layers.map((ly,li)=>`
+        <div class="prow ${conflict&&ly.hot?'pconf':''}">
+          <span class="l-tag2">${ly.l}</span>
+          <div class="pbody">
+            <div class="pd">${ly.d}</div>
+            ${conflict&&ly.hot?'<div class="pwarn">⚠ 资金来源假设冲突（来自回检警报）——修订前不应定稿</div>':''}
+          </div>
+          <div class="mks">
+            ${['✓','✏','✗'].map(m=>`<button class="mkbtn ${ly.mark===m?'on '+(m==='✓'?'mok':m==='✏'?'mfix':'mno'):''}" data-p="${pi}" data-l="${li}" data-m="${m}" aria-label="标记${m}">${m}</button>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>`).join('')}
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="box">
+      <h4>5D 风险测试（方案出门前最后一道）</h4>
+      ${p.fived.map(f=>`<span class="ltag" style="${f.warn?'border-color:#dcc79d;background:#faf5e9;color:#a06b1e':''}">${f.warn?'⚠ ':'✓ '}${f.n}${f.note?' · '+f.note:''}</span>`).join('')}
+      <p class="muted" style="margin-top:8px">宏观 · 家族内部 · 第三方信任 · 跨代时间 · 运营尾部——带 ⚠ 的项会回写成缺口/待办。</p>
+    </div>
+    <div class="box">
+      <h4>失败预演（pre-mortem · 执行前把坑演一遍）</h4>
+      ${p.pm.map(x=>`<p>· <b>${x.f}</b><br><span class="muted">对策：${x.a}</span></p>`).join('')}
+    </div>
+  </div>
+  ${p.finalized?`
+    <div class="freeze-doc" style="margin-top:14px">
+      <div class="freeze-head"><b>方案定稿 · V1</b><span class="pill frozen" style="border-color:#fff3">已推送 Delivery Copilot（文君）· 材料矩阵已联动</span></div>
+      <div class="freeze-body">${p.finalNote.map(x=>`<div class="fitem"><span>${x.k}</span>${x.v}</div>`).join('')}</div>
+    </div>`
+   :`<div class="confirmbar"><button class="btn" id="finPlan">组合定稿 → 推送落地</button><span class="muted">取各层被标 ✓ 的版本拼装；存在 ⚠ 冲突层或 ✏ 未修订时应先处理（演示不强拦，会在定稿单中标注）。</span></div>`}`;
+}
+function genPlan(){
+  const c=C(); const btn=$('#genPlan'), steps=$('#planSteps');
+  btn.disabled=true; btn.textContent='引擎推演中…'; steps.style.display='block';
+  const rows=steps.children; let i=0;
+  const tick=setInterval(()=>{
+    if(i<rows.length){rows[i].classList.add('done');i++;}
+    else{
+      clearInterval(tick);
+      c.plan={generated:true, finalized:false,
+        paths:[{name:'项目型 · 双线方案（不过度）', prob:null, layers:[
+          {l:'账户线',d:'银行 D → 券商 M 转仓：分两批执行；资金来源说明模板已按材料矩阵备好',mark:null},
+          {l:'配置线',d:'流动性优先＋分散骨架（项目型不跑四代现金流模型）',mark:null},
+          {l:'身份线',d:'瓦努阿图递件材料清单已生成；时间线 Q4；教育议题留观察不进方案',mark:null},
+        ]}],
+        fived:[{n:'第三方信任'},{n:'运营尾部'},{n:'宏观'}],
+        pm:[{f:'转仓时间与市场窗口错配',a:'分批＋预设触发条件（演示）'},{f:'身份材料反复补件',a:'递件前按材料矩阵预审一轮'}]};
+      toast('方案初稿已生成（60–80 分）→ 进入人工审阅');
+      renderAll();
+    }
+  },480);
+}
+function finPlan(){
+  const c=C(), p=c.plan;
+  const picks = p.paths[0].layers.map((_,li)=>{
+    for(let pi=0;pi<p.paths.length;pi++){ if(p.paths[pi].layers[li].mark==='✓') return p.paths[pi].layers[li].l+' ← '+(p.paths.length>1?('路径'+String.fromCharCode(65+pi)):'单路径'); }
+    return p.paths[0].layers[li].l+' ← 默认（未标 ✓，待评审）';
+  });
+  const fixes = p.paths.flatMap(pa=>pa.layers).filter(l=>l.mark==='✏').length;
+  const conflict = c.alerts.length>0;
+  p.finalized=true;
+  p.finalNote=[
+    {k:'定稿组合', v:picks.join('　｜　')},
+    {k:'修订项', v:(fixes?('✏ 标记 '+fixes+' 处——修订确认后生效'):'无')+(conflict?'　·　⚠ 含回检冲突层：资金假设修订为定稿前置条件':'')},
+    {k:'下一步', v:'推送 Delivery Copilot（文君）：任务分派＋供应商切片＋材料矩阵联动；失效侦听继续挂在关键假设上'},
+  ];
+  toast('方案已定稿 → 已推送落地（演示）'+(conflict?'；注意：冲突层已在定稿单标注':''));
+  renderAll();
+}
+
+/* ================= 渲染路由 ================= */
+function renderView(){
+  const map={'入池':vIngest,'确认':vConfirm,'画像':vProfile,'采集':vCollect,'真需求':vNeed,'方案':vPlan,'卡片':vCards,'风险回检':vRisk};
+  $('#view').innerHTML = map[S.tab]();
+  bindView();
+  if(window.fbDecorate) window.fbDecorate();
+}
+function renderAll(){ renderClients(); renderHead(); renderTabs(); renderView(); }
+
+/* ================= 入池动作 ================= */
+function addPending(card, quote, src){
+  const c=C();
+  c.pending.push(Object.assign({id:'p'+(SEQ++), st:'wait', quote:quote?esc(quote.slice(0,42)):null, src:src||'手动口述 · 刚刚'}, card));
+}
+function submitOral(){
+  const txt=$('#oralIn').value.trim();
+  if(!txt){ toast('先写点内容（或点「用示例填入」）'); return; }
+  const c=C();
+  const steps=$('#oralSteps'); steps.style.display='block';
+  const rows=steps.children; let i=0;
+  const isRed = RED_WORDS.test(txt);
+  const tick=setInterval(()=>{
+    if(i<rows.length){rows[i].classList.add('done');i++;}
+    else{
+      clearInterval(tick);
+      c.corpus.unshift({type:'口述', title:'手动口述：「'+esc(txt.slice(0,18))+'…」', meta:'刚刚 · '+(isRed?'🔴':'🟡')+' · 抽取中→待确认'});
+      addPending({type:'事实', name:'口述沉淀 · 事实抽取', body:'从口述中抽取的事实要点（演示：完整抽取由真实版 AI 完成）。', mod:'待归层', sev:isRed?'r':'y', masked:isRed}, txt);
+      addPending({type:'信号', name:'口述沉淀 · 信号候选', body:'AI 识别到可能的软信号，标注为候选、非事实——等你确认或拒绝。', mod:'需求', sev:'y'}, txt);
+      if(isRed) toast('⚠ 命中红级关键词：该条内容已自动分级为 <b>🔴 仅本地</b>，云端遮罩处理');
+      else toast('已入池 → AI 抽出 2 张卡，进入「确认」队列');
+      $('#oralIn').value='';
+      renderAll();
+    }
+  },420);
+}
+const PRESET_FILES={
+  '问卷':{corpus:{type:'问卷',title:'定性问卷 PDF（上传）',sev:'y'},card:{type:'信号',name:'问卷 · 分流信号',body:'定性问卷填写认真度：高；治理题有实质回答——全案型信号（演示抽取）。',mod:'分流',sev:'y'}},
+  '资产表':{corpus:{type:'文件',title:'资产整理表.xlsx（上传 · 🔴）',sev:'r'},card:{type:'事实',name:'资产表 · 脱敏摘要',body:'',mod:'财富层',sev:'r',masked:true}},
+  '证件':{corpus:{type:'文件',title:'证件扫描件（上传 · 🔴）',sev:'r'},card:{type:'事实',name:'证件信息 · 本地登记',body:'',mod:'身份层',sev:'r',masked:true}},
+};
+function presetFile(key){
+  const p=PRESET_FILES[key], c=C();
+  c.corpus.unshift(Object.assign({meta:'刚刚 · '+(p.corpus.sev==='r'?'🔴 本地':'🟡')+' · 已抽取→待确认'},p.corpus));
+  addPending(Object.assign({},p.card), null, '文件上传 · 刚刚');
+  toast(p.corpus.sev==='r'?'🔴 红级文件：仅本地解析，云端只留脱敏卡（遮罩）——已进确认队列':'文件已入池 → 抽出 1 张卡，进入「确认」队列');
+  renderAll();
+}
+function realFile(f){
+  const c=C();
+  c.corpus.unshift({type:'文件', title:esc(f.name)+'（'+Math.max(1,Math.round(f.size/1024))+' KB）', meta:'刚刚 · 🟡 · 已登记→待确认'});
+  addPending({type:'事实', name:'文件要点 · '+esc(f.name.slice(0,16)), body:'文件已登记进池（演示：真实版由 AI 解析内容并抽取字段）。', mod:'待归层', sev:'y'}, null, '文件上传 · 刚刚');
+  toast('文件已入池 → 1 张卡待确认');
+  renderAll();
+}
+function submitStruct(){
+  const v=$('#stVal').value.trim();
+  if(!v){ toast('写一句内容再入库'); return; }
+  const layer=$('#stLayer').value, sev=$('#stSev').value, c=C();
+  c.corpus.unshift({type:'补录', title:'人工补录：「'+esc(v.slice(0,18))+'…」', meta:'刚刚 · '+(sev==='r'?'🔴':sev==='y'?'🟡':'🟢')+' · 直接入库'});
+  c.cards.unshift({id:'m'+(SEQ++), type:'事实', name:'人工补录 · '+layer, body:sev==='r'?'__MASKED__':esc(v), src:'结构化补录（人工）· 刚刚', st:'ok', sev:sev, mod:layer});
+  bump(1);
+  toast('已直接写入卡片库（人工录入即确认）· 完成度 +1%');
+  $('#stVal').value='';
+  renderAll();
+}
+function submitObs(){
+  const v=$('#obsIn').value.trim();
+  if(!v){ toast('先写下你观察到的'); return; }
+  const conf=$('#obsConf').value, c=C();
+  const isRed=RED_WORDS.test(v);
+  c.corpus.unshift({type:'观察', title:'顾问观察：「'+esc(v.slice(0,16))+'…」', meta:'刚刚 · '+(isRed?'🔴':'🟡')+' · 待确认'});
+  addPending({type:'信号', name:'顾问观察 · 软信号（置信：'+conf+'）', body:isRed?'':esc(v)+'（AI 标注：这是解读不是事实，schema 中永远分开存放）', mod:'关系/需求', sev:isRed?'r':'y', masked:isRed}, v, '顾问观察 · 刚刚');
+  toast(isRed?'⚠ 命中红级关键词：信号卡已分级 🔴 仅本地':'观察已提交 → 信号卡进入「确认」队列');
+  $('#obsIn').value='';
+  renderAll();
+}
+function pullSource(id){
+  const c=C(); const s=c.sources.find(x=>x.id===id);
+  if(!s||!s.pull) return;
+  c.corpus.unshift(Object.assign({meta:'刚刚 · '+(s.pull.corpus.sev==='r'?'🔴':s.pull.corpus.sev==='y'?'🟡':'🟢')+' · 已抽取→待确认'}, s.pull.corpus));
+  s.pull.cards.forEach(k=>addPending(Object.assign({},k), null, s.name+' · 自动拉取'));
+  s.pull=null; s.st='已连接 · 无新内容';
+  toast('已从「'+s.name+'」拉取新内容 → 卡片进入「确认」队列');
+  renderAll();
+}
+
+/* ================= 确认动作 ================= */
+function resolvePending(id, action){
+  const c=C(); const i=c.pending.findIndex(x=>x.id===id);
+  if(i<0) return;
+  const k=c.pending.splice(i,1)[0];
+  if(action==='reject'){ toast('已拒绝——退回语料池，不计入认知'); renderAll(); return; }
+  if(action==='fix'){ k.name='（已修正）'+k.name; }
+  k.st='ok'; k.src=k.src+(action==='fix'?' · 人工修正':' · 人工确认');
+  if(k.sev==='r'){ k.body='__MASKED__'; }
+  c.cards.unshift(k);
+  bump(2);
+  toast((action==='fix'?'已修正并入库':'已确认入库')+' · 画像完成度 +2%');
+  renderAll();
+}
+
+/* ================= 事件绑定 ================= */
+document.addEventListener('click',e=>{
+  const cl=e.target.closest('.cl'); if(cl){S.active=cl.dataset.c;S.tab='入池';S.slice=0;S.filter='全部';renderAll();return}
+  const tb=e.target.closest('.tab'); if(tb){S.tab=tb.dataset.t;renderTabs();renderView();return}
+});
+function bindView(){
+  document.querySelectorAll('.slice-tab').forEach(b=>b.onclick=()=>{S.slice=+b.dataset.s;renderView()});
+  document.querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;renderView()});
+  document.querySelectorAll('.srcpull').forEach(b=>b.onclick=()=>pullSource(b.dataset.src));
+  document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>presetFile(b.dataset.preset));
+  document.querySelectorAll('.pconfirm').forEach(b=>b.onclick=()=>resolvePending(b.dataset.id,'ok'));
+  document.querySelectorAll('.pfix').forEach(b=>b.onclick=()=>resolvePending(b.dataset.id,'fix'));
+  document.querySelectorAll('.preject').forEach(b=>b.onclick=()=>resolvePending(b.dataset.id,'reject'));
+  const og=$('#oralGo'); if(og) og.onclick=submitOral;
+  const oe=$('#oralEg'); if(oe) oe.onclick=()=>{$('#oralIn').value='今天陪客户看完账户材料，他忽然问三个孩子以后教育金怎么安排比较稳，语气比谈配置时认真得多。另外他提到新加坡那个账户下季度要加一笔用途还没定的钱，我打算下次面谈先把教育现金流聊透。'};
+  const fi=$('#fileIn'); if(fi) fi.onchange=()=>{ if(fi.files.length) realFile(fi.files[0]); fi.value=''; };
+  const sg=$('#stGo'); if(sg) sg.onclick=submitStruct;
+  const ob=$('#obsGo'); if(ob) ob.onclick=submitObs;
+  const sim=$('#simBtn'); if(sim && !C().simDone) sim.onclick=runSim;
+  const fz=$('#freezeBtn'); if(fz) fz.onclick=doFreeze;
+  const gp=$('#genPlan'); if(gp) gp.onclick=genPlan;
+  const fp=$('#finPlan'); if(fp) fp.onclick=finPlan;
+  document.querySelectorAll('.mkbtn').forEach(b=>b.onclick=()=>{
+    const c=C(); const ly=c.plan.paths[+b.dataset.p].layers[+b.dataset.l];
+    ly.mark = (ly.mark===b.dataset.m) ? null : b.dataset.m;
+    renderView();
+  });
+}
+
+/* ================= 预置剧本（采集页） ================= */
+function runSim(){
+  const c=C(); if(!c.sim||c.simDone) return;
+  const btn=$('#simBtn'), steps=$('#simSteps'), log=$('#simLog');
+  btn.disabled=true; btn.textContent='AI 处理中…'; steps.style.display='block';
+  const rows=steps.children; let i=0;
+  const tick=setInterval(()=>{
+    if(i<rows.length){rows[i].classList.add('done');i++;}
+    else{
+      clearInterval(tick);
+      log.style.display='block';
+      c.simDone=true;
+      c.pct=c.sim.after.pct;
+      c.profile.gaps=c.sim.after.gaps;
+      c.corpus.unshift({type:'口述', title:S.active==='c030'?'来电摘要：集团出售计划暂停（剧本）':'第二次面谈转写（剧本）', meta:'刚刚 · 🟡 · 已抽取'});
+      if(c.sim.after.alert){c.alerts=[c.sim.after.alert];}
+      if(c.sim.after.cardPatch){const k=c.cards.find(x=>x.id===c.sim.after.cardPatch.id); if(k)k.st=c.sim.after.cardPatch.st;}
+      if(S.active==='c040'){
+        c.drafts.ai.p='更新：项目型置信 72% → 69%。子女教育被第二次主动提起——反证累积中，仍不足以翻转结论。';
+        c.asks.splice(3,0,{q:'子女教育安排，是否希望纳入这次规划一起看？', why:'需求轴：反证信号累积 → 用自然入口试探深层需求', lock:false});
+      }
+      btn.textContent='✓ 已模拟（演示状态已更新）';
+      renderClients(); renderHead(); renderTabs();
+    }
+  },520);
+}
+function doFreeze(){
+  const c=C();
+  c.needState='frozen';
+  c.frozen={
+    date:'刚刚 · 由本演示确认',
+    goal:'（按项目型冻结）完成转仓配置与身份办理；保留「教育安排」为观察项，不升全案',
+    priority:'① 转仓时间线确认 ② 身份材料启动 ③ 教育议题留观察',
+    timeline:'Y0 Q3 转仓 · Q4 身份递件',
+    parties:'券商 M（账户）· 移民服务 V（身份）',
+    confirmed:'已确认：不做治理/传承深挖；未确认：配偶参与度（B 级缺口待补）'
+  };
+  if(!c.plan) c.plan={generated:false};
+  toast('需求已冻结 → 供应商切片与「方案」入口已解锁');
+  renderAll();
+}
+
+renderAll();
+
+/* ================= 反馈 / 建议模块 ================= */
+(function(){
+  const KEY='zykyc_fb_v1', NKEY='zykyc_fb_name';
+  let list=[], armed=false, loc=null;
+  try{ list=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ list=[]; }
+  const g=id=>document.getElementById(id);
+  const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(list));}catch(e){} };
+  const nowStamp=()=>{ const d=new Date(); const p=n=>String(n).padStart(2,'0');
+    return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const curLoc=()=>`${C().code} · ${S.tab}`;
+
+  function setLoc(str){ loc=str; g('fbLoc').innerHTML=`<span>📍 位置：<b>${esc(loc)}</b></span><button id="fbLocClear">改为全局</button>`;
+    const b=g('fbLocClear'); if(b) b.onclick=()=>setLoc('（全局）'); }
+  function openPanel(prefill){ if(prefill) setLoc(prefill); else if(!loc) setLoc(curLoc());
+    g('fbMask').classList.add('on'); g('fbPanel').classList.add('on'); renderList();
+    if(!g('fbName').value){ g('fbName').focus(); } else { g('fbText').focus(); } }
+  function closePanel(){ g('fbMask').classList.remove('on'); g('fbPanel').classList.remove('on'); }
+  function updateCount(){ g('fbCount').textContent=list.length; g('fbListCount').textContent=list.length;
+    g('fbFoot').textContent = list.length? `共 ${list.length} 条 · 记得导出发给李达` : '还没有建议'; }
+
+  function renderList(){
+    updateCount();
+    g('fbList').innerHTML = list.length? list.map(it=>`
+      <div class="fb-item">
+        <div class="fi-top">
+          <span class="fi-cat">${esc(it.cat)}</span>
+          <span class="fi-loc">📍${esc(it.loc)}</span>
+          <span>· ${esc(it.who||'未署名')} · ${it.ts}</span>
+          <button class="fi-x" data-del="${it.id}" aria-label="删除">🗑</button>
+        </div>
+        <div class="fi-body">${esc(it.text)}</div>
+      </div>`).join('') : `<div class="fb-empty">还没有建议。<br>在上面写，或开「标注模式」点某个模块精确定位。</div>`;
+    g('fbList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+      list=list.filter(x=>x.id!==b.dataset.del); save(); renderList(); });
+  }
+  function addItem(){
+    const text=g('fbText').value.trim();
+    if(!text){ toast('先写一句建议'); g('fbText').focus(); return; }
+    const who=g('fbName').value.trim();
+    if(who) localStorage.setItem(NKEY, who);
+    list.unshift({id:'fb'+Date.now()+Math.floor(Math.random()*99), who, cat:g('fbCat').value, loc:loc||'（全局）', text, ts:nowStamp()});
+    save(); g('fbText').value=''; renderList();
+    toast('已记下 ✍ 共 '+list.length+' 条（记得导出发回）');
+  }
+  function buildExport(){
+    const who=g('fbName').value.trim()||'（未署名）';
+    let out=`# 执允·客户认知引擎 —— 修改建议\n\n提交人：${who}\n导出时间：${nowStamp()}\n共 ${list.length} 条\n\n`;
+    const byLoc={};
+    list.forEach(it=>{ (byLoc[it.loc]=byLoc[it.loc]||[]).push(it); });
+    Object.keys(byLoc).forEach(L=>{
+      out+=`\n## 📍 ${L}\n`;
+      byLoc[L].forEach(it=>{ out+=`\n- **[${it.cat}]** ${it.text}\n  <sub>${it.who||who} · ${it.ts}</sub>\n`; });
+    });
+    return out;
+  }
+  function openExport(){
+    if(!list.length){ toast('还没有建议可导出'); return; }
+    const txt=buildExport(); g('expText').value=txt;
+    g('expMask').classList.add('on'); g('expPanel').classList.add('on');
+    tryCopy(txt,true);
+    setTimeout(()=>{ const t=g('expText'); t.focus(); t.select(); },60);
+  }
+  function closeExport(){ g('expMask').classList.remove('on'); g('expPanel').classList.remove('on'); }
+  function tryCopy(txt,silent){
+    let ok=false;
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(()=>{},()=>{}); ok=true; } }catch(e){}
+    if(!ok){ try{ const t=g('expText'); t.focus(); t.select(); ok=document.execCommand('copy'); }catch(e){} }
+    if(!silent) toast(ok?'已复制到剪贴板 ✓':'请手动全选复制（Cmd/Ctrl+A 再 Cmd/Ctrl+C）');
+    return ok;
+  }
+  function download(){
+    try{
+      const blob=new Blob([buildExport()],{type:'text/markdown'});
+      const url=URL.createObjectURL(blob); const a=document.createElement('a');
+      const who=(g('fbName').value.trim()||'匿名').replace(/\s+/g,'');
+      a.href=url; a.download=`KYC建议_${who}.md`; document.body.appendChild(a); a.click();
+      setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },200); toast('已下载 .md');
+    }catch(e){ toast('下载被环境拦截——请用「复制」方式'); }
+  }
+  function toggleArm(){
+    armed=!armed;
+    document.body.classList.toggle('fb-arm',armed);
+    g('fbFab').classList.toggle('arm',armed);
+    g('fbArm').textContent=armed?'✓ 标注中':'标注模式';
+    g('fbHint').classList.toggle('on',armed);
+    if(armed && !g('fbPanel').classList.contains('on')){} // 面板可关着标注
+    decorate();
+  }
+  // 给每个模块标题注入「＋建议」锚点
+  window.fbDecorate=function(){
+    if(!armed) return;
+    document.querySelectorAll('#view .box > h4').forEach(h=>{
+      if(h.querySelector('.fb-anchor')) return;
+      const b=document.createElement('button'); b.className='fb-anchor'; b.type='button'; b.textContent='＋建议';
+      const label=(h.textContent||'').replace(/[✓✏✗🔴🟡🟢]/g,'').trim().slice(0,26);
+      b.onclick=(e)=>{ e.stopPropagation(); openPanel(`${C().code} · ${S.tab} · ${label}`); };
+      h.appendChild(b);
+    });
+    document.querySelectorAll('#view .pathcard .ph').forEach(h=>{
+      if(h.querySelector('.fb-anchor')) return;
+      const nm=(h.querySelector('b')?h.querySelector('b').textContent:'路径').trim();
+      const b=document.createElement('button'); b.className='fb-anchor'; b.type='button'; b.textContent='＋建议';
+      b.onclick=(e)=>{ e.stopPropagation(); openPanel(`${C().code} · 方案 · ${nm}`); };
+      h.appendChild(b);
+    });
+  };
+  const decorate=()=>window.fbDecorate&&window.fbDecorate();
+
+  // 初始化
+  const savedName=localStorage.getItem(NKEY); if(savedName) g('fbName').value=savedName;
+  setLoc(curLoc()); renderList();
+  g('fbFab').onclick=()=>{ g('fbPanel').classList.contains('on')?closePanel():openPanel(); };
+  g('fbClose').onclick=closePanel;
+  g('fbMask').onclick=closePanel;
+  g('fbAdd').onclick=addItem;
+  g('fbArm').onclick=toggleArm;
+  g('fbExport').onclick=openExport;
+  g('fbClear').onclick=()=>{ if(!list.length){toast('本来就是空的');return;} if(confirm('清空你在本机记下的全部建议？此操作不可撤销。')){ list=[]; save(); renderList(); toast('已清空'); } };
+  g('expClose').onclick=closeExport;
+  g('expMask').onclick=closeExport;
+  g('expCopy').onclick=()=>tryCopy(g('expText').value,false);
+  g('expDl').onclick=download;
+  g('fbText').addEventListener('keydown',e=>{ if((e.metaKey||e.ctrlKey)&&e.key==='Enter') addItem(); });
+})();
+</script>
+
+</body>
+</html>
